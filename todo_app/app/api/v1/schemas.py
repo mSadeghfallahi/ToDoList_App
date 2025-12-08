@@ -28,7 +28,8 @@ class ProjectUpdate(BaseModel):
 
 
 class ProjectRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    class Config:
+        orm_mode = True
     
     id: int = Field(..., example=1, description="Unique project identifier")
     name: str = Field(..., example="My Project", description="Project name")
@@ -97,7 +98,8 @@ class TaskUpdate(BaseModel):
 
 
 class TaskRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    class Config:
+        orm_mode = True
     
     id: int = Field(..., example=1, description="Unique task identifier")
     title: str = Field(..., example="Complete project report", description="Task title")
@@ -113,24 +115,3 @@ class TaskRead(BaseModel):
 class TaskOut(TaskRead):
     pass
 
-    # Add validators? Not necessary for read schema, but we can add useful alias if needed
-
-
-class UserCreate(BaseModel):
-    email: str = Field(..., pattern=r"[^@\s]+@[^@\s]+\.[^@\s]+", example="user@example.com", description="User email address (required)")
-    name: Optional[str] = Field(None, example="John Doe", description="Optional user display name")
-    password: str = Field(..., min_length=8, example="securePass123!", description="User password (minimum 8 characters)")
-
-
-class UserUpdate(BaseModel):
-    name: Optional[str] = Field(None, example="Jane Doe", description="User display name to update")
-    password: Optional[str] = Field(None, min_length=8, example="newSecurePass456!", description="User password to update (minimum 8 characters)")
-
-
-class UserRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    
-    id: int = Field(..., example=1, description="Unique user identifier")
-    email: str = Field(..., example="user@example.com", description="User email address")
-    name: Optional[str] = Field(None, example="John Doe", description="User display name")
-    created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="User account creation timestamp")

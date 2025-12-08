@@ -27,7 +27,7 @@ def create_project(body: schemas.ProjectCreate, service: ProjectManager = Depend
         project = service.create_project(body.name, body.description)
         # Include Location header as best practice
         response.headers["Location"] = f"/projects/{project.id}"
-        return project
+        return schemas.ProjectRead.from_orm(project)
     except ValidationError as e:
         raise HTTPException(status_code=400, detail=e.message)
     except DuplicateEntityError as e:
