@@ -14,7 +14,7 @@ def get_user_service() -> UserManager:
 def create_user(body: schemas.UserCreate, service: UserManager = Depends(get_user_service), response: Response = None):
     try:
         user = service.create_user(body.email, body.name, body.password)
-        response.headers["Location"] = f"/api/v1/users/{user.id}"
+        response.headers["Location"] = f"/users/{user.id}"
         return user
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

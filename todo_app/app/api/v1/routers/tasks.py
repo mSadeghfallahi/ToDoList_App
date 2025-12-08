@@ -7,20 +7,20 @@ from todo_app.services.project_manager import ProjectManager
 from todo_app.exceptions.service_exceptions import ValidationError
 from todo_app.exceptions.repository_exceptions import NotFoundError, RepositoryError
 
-router = APIRouter(prefix="", tags=["tasks"])
+router = APIRouter(prefix="/projects", tags=["tasks"])
 
 
 def get_task_service() -> TaskManager:
     return TaskManager(project_manager=ProjectManager())
 
 
-@router.post("/projects/{project_id}/tasks", response_model=schemas.TaskRead, status_code=status.HTTP_201_CREATED)
+@router.post("/{project_id}/tasks", response_model=schemas.TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(project_id: int, body: schemas.TaskCreate, service: TaskManager = Depends(get_task_service), response: Response = None):
     try:
         # TaskManager expects due_date string; convert if provided
         due_date = body.due_date.strftime('%Y-%m-%d') if body.due_date else None
         task = service.create_task(project_id, body.title, due_date, body.description, done=body.done)
-        response.headers["Location"] = f"/api/v1/projects/{project_id}/tasks/{task.id}"
+        response.headers["Location"] = f"/projects/{project_id}/tasks/{task.id}"
         return task
     except ValidationError as e:
         raise HTTPException(status_code=400, detail=e.message)
@@ -28,7 +28,7 @@ def create_task(project_id: int, body: schemas.TaskCreate, service: TaskManager 
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/projects/{project_id}/tasks", response_model=List[schemas.TaskRead])
+@router.get("/{project_id}/tasks", response_model=List[schemas.TaskRead])
 def list_tasks(
     project_id: int,
     q: Optional[str] = Query(None, description="Search in title/description"),
@@ -64,7 +64,7 @@ def list_tasks(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/projects/{project_id}/tasks/{task_id}", response_model=schemas.TaskRead)
+@router.get("/{project_id}/tasks/{task_id}", response_model=schemas.TaskRead)
 def get_task(project_id: int, task_id: int, service: TaskManager = Depends(get_task_service)):
     task = service.get_task(project_id, task_id)
     if not task:
@@ -72,7 +72,7 @@ def get_task(project_id: int, task_id: int, service: TaskManager = Depends(get_t
     return task
 
 
-@router.patch("/projects/{project_id}/tasks/{task_id}", response_model=schemas.TaskRead)
+@router.patch("/{project_id}/tasks/{task_id}", response_model=schemas.TaskRead)
 def update_task(project_id: int, task_id: int, body: schemas.TaskUpdate, service: TaskManager = Depends(get_task_service)):
     try:
         due_date = body.due_date.strftime('%Y-%m-%d') if body.due_date else None
@@ -84,7 +84,7 @@ def update_task(project_id: int, task_id: int, body: schemas.TaskUpdate, service
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.delete("/projects/{project_id}/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{project_id}/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(project_id: int, task_id: int, service: TaskManager = Depends(get_task_service)):
     try:
         service.delete_task(project_id, task_id)

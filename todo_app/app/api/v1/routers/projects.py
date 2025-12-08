@@ -17,7 +17,7 @@ def create_project(body: schemas.ProjectCreate, service: ProjectManager = Depend
     try:
         project = service.create_project(body.name, body.description)
         # Include Location header as best practice
-        response.headers["Location"] = f"/api/v1/projects/{project.id}"
+        response.headers["Location"] = f"/projects/{project.id}"
         return project
     except ValidationError as e:
         raise HTTPException(status_code=400, detail=e.message)
