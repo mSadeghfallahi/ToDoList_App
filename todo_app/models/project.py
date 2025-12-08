@@ -34,6 +34,24 @@ class Project(Base):
     # Relationship: one-to-many with Task
     tasks = relationship("Task", back_populates="project", cascade="all, delete-orphan")
     
+    def __init__(self, **kwargs):
+        """Initialize Project with task_count attribute"""
+        super().__init__(**kwargs)
+        self._task_count = None
+    
+    @property
+    def task_count(self) -> int:
+        """Get the count of tasks in this project"""
+        # Return cached task_count if set, otherwise compute from tasks
+        if self._task_count is not None:
+            return self._task_count
+        return len(self.tasks) if self.tasks else 0
+    
+    @task_count.setter
+    def task_count(self, value: int) -> None:
+        """Set the task count"""
+        self._task_count = value
+    
     def __repr__(self):
         return f"Project(id={self.id}, name='{self.name}')"
     

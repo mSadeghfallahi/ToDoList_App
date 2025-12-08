@@ -1,6 +1,6 @@
 from typing import Optional, List
 from enum import Enum
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, validator, ConfigDict
 from datetime import timezone
 from datetime import datetime
 
@@ -28,15 +28,14 @@ class ProjectUpdate(BaseModel):
 
 
 class ProjectRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int = Field(..., example=1, description="Unique project identifier")
     name: str = Field(..., example="My Project", description="Project name")
     description: Optional[str] = Field(None, example="A project to organize my tasks", description="Project description")
     created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="Project creation timestamp")
     updated_at: Optional[datetime] = Field(None, example="2025-01-15T14:20:00Z", description="Project last update timestamp")
     task_count: Optional[int] = Field(0, example=5, description="Number of tasks in this project")
-
-    class Config:
-        from_attributes = True
 
 
 class TaskCreate(BaseModel):
@@ -98,6 +97,8 @@ class TaskUpdate(BaseModel):
 
 
 class TaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int = Field(..., example=1, description="Unique task identifier")
     title: str = Field(..., example="Complete project report", description="Task title")
     description: Optional[str] = Field(None, example="Finalize Q1 reports", description="Task description")
@@ -106,9 +107,6 @@ class TaskRead(BaseModel):
     project_id: int = Field(..., example=1, description="Associated project ID")
     created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="Task creation timestamp")
     updated_at: Optional[datetime] = Field(None, example="2025-01-15T14:20:00Z", description="Task last update timestamp")
-
-    class Config:
-        from_attributes = True
 
 
 # Alias for TaskRead as TaskOut for API user expectations
@@ -130,10 +128,9 @@ class UserUpdate(BaseModel):
 
 
 class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int = Field(..., example=1, description="Unique user identifier")
     email: str = Field(..., example="user@example.com", description="User email address")
     name: Optional[str] = Field(None, example="John Doe", description="User display name")
     created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="User account creation timestamp")
-
-    class Config:
-        from_attributes = True
