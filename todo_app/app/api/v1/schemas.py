@@ -18,32 +18,32 @@ class Pagination(BaseModel):
 
 
 class ProjectCreate(BaseModel):
-    name: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=1024)
+    name: str = Field(..., min_length=1, max_length=255, example="My Project", description="Project name (required)")
+    description: Optional[str] = Field(None, max_length=1024, example="A project to organize my tasks", description="Optional project description")
 
 
 class ProjectUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=1024)
+    name: Optional[str] = Field(None, min_length=1, max_length=255, example="Updated Project Name", description="Project name to update")
+    description: Optional[str] = Field(None, max_length=1024, example="Updated description", description="Project description to update")
 
 
 class ProjectRead(BaseModel):
-    id: int
-    name: str
-    description: Optional[str]
-    created_at: Optional[datetime]
-    updated_at: Optional[datetime]
-    task_count: Optional[int] = 0
+    id: int = Field(..., example=1, description="Unique project identifier")
+    name: str = Field(..., example="My Project", description="Project name")
+    description: Optional[str] = Field(None, example="A project to organize my tasks", description="Project description")
+    created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="Project creation timestamp")
+    updated_at: Optional[datetime] = Field(None, example="2025-01-15T14:20:00Z", description="Project last update timestamp")
+    task_count: Optional[int] = Field(0, example=5, description="Number of tasks in this project")
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class TaskCreate(BaseModel):
-    title: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=1024)
-    due_date: Optional[datetime]
-    done: Optional[bool] = Field(False)
+    title: str = Field(..., min_length=1, max_length=255, example="Complete project report", description="Task title (required)")
+    description: Optional[str] = Field(None, max_length=1024, example="Finalize Q1 reports", description="Detailed task description")
+    due_date: Optional[datetime] = Field(None, example="2025-02-15T17:00:00Z", description="Task due date and time (optional)")
+    done: Optional[bool] = Field(False, example=False, description="Task completion status (default: false)")
 
     @staticmethod
     def _ensure_tz(v: datetime) -> datetime:
@@ -74,10 +74,10 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=1024)
-    due_date: Optional[datetime]
-    done: Optional[bool]
+    title: Optional[str] = Field(None, min_length=1, max_length=255, example="Update project report", description="Task title to update")
+    description: Optional[str] = Field(None, max_length=1024, example="Updated task details", description="Task description to update")
+    due_date: Optional[datetime] = Field(None, example="2025-02-20T17:00:00Z", description="Task due date to update")
+    done: Optional[bool] = Field(None, example=True, description="Task completion status to update")
 
     @validator("due_date")
     def due_date_must_be_valid(cls, v: Optional[datetime]):
@@ -98,17 +98,17 @@ class TaskUpdate(BaseModel):
 
 
 class TaskRead(BaseModel):
-    id: int
-    title: str
-    description: Optional[str]
-    done: bool
-    due_date: Optional[datetime]
-    project_id: int
-    created_at: Optional[datetime]
-    updated_at: Optional[datetime]
+    id: int = Field(..., example=1, description="Unique task identifier")
+    title: str = Field(..., example="Complete project report", description="Task title")
+    description: Optional[str] = Field(None, example="Finalize Q1 reports", description="Task description")
+    done: bool = Field(..., example=False, description="Task completion status")
+    due_date: Optional[datetime] = Field(None, example="2025-02-15T17:00:00Z", description="Task due date")
+    project_id: int = Field(..., example=1, description="Associated project ID")
+    created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="Task creation timestamp")
+    updated_at: Optional[datetime] = Field(None, example="2025-01-15T14:20:00Z", description="Task last update timestamp")
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 # Alias for TaskRead as TaskOut for API user expectations
@@ -119,21 +119,21 @@ class TaskOut(TaskRead):
 
 
 class UserCreate(BaseModel):
-    email: str = Field(..., regex=r"[^@\s]+@[^@\s]+\.[^@\s]+")
-    name: Optional[str]
-    password: str = Field(..., min_length=8)
+    email: str = Field(..., pattern=r"[^@\s]+@[^@\s]+\.[^@\s]+", example="user@example.com", description="User email address (required)")
+    name: Optional[str] = Field(None, example="John Doe", description="Optional user display name")
+    password: str = Field(..., min_length=8, example="securePass123!", description="User password (minimum 8 characters)")
 
 
 class UserUpdate(BaseModel):
-    name: Optional[str]
-    password: Optional[str] = Field(None, min_length=8)
+    name: Optional[str] = Field(None, example="Jane Doe", description="User display name to update")
+    password: Optional[str] = Field(None, min_length=8, example="newSecurePass456!", description="User password to update (minimum 8 characters)")
 
 
 class UserRead(BaseModel):
-    id: int
-    email: str
-    name: Optional[str]
-    created_at: Optional[datetime]
+    id: int = Field(..., example=1, description="Unique user identifier")
+    email: str = Field(..., example="user@example.com", description="User email address")
+    name: Optional[str] = Field(None, example="John Doe", description="User display name")
+    created_at: Optional[datetime] = Field(None, example="2025-01-15T10:30:00Z", description="User account creation timestamp")
 
     class Config:
-        orm_mode = True
+        from_attributes = True
