@@ -1,6 +1,7 @@
 from typing import List, Optional
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, configure_mappers
 from sqlalchemy import select
+from contextlib import contextmanager
 
 from todo_app.models.project import Project
 from todo_app.utils.validators import Validator, ValidationError
@@ -14,16 +15,25 @@ class ProjectManager:
     def __init__(self):
         # Initialize database on first use
         init_db()
+        # Ensure mappers are configured for lazy loading
+        configure_mappers()
     
     def _get_db(self) -> Session:
         """Get database session"""
         return SessionLocal()
     
+    @contextmanager
+    def _session(self):
+        """Context manager for database sessions"""
+        db = self._get_db()
+        try:
+            yield db
+        finally:
+            db.close()
+    
     def create_project(self, name: str, description: Optional[str] = None) -> Project:
         """Create a new project"""
-        db = self._get_db()
-        
-        try:
+        with self._session() as db:
             # Validate max projects
             stmt = select(Project)
             projects = db.scalars(stmt).all()
@@ -49,23 +59,18 @@ class ProjectManager:
             db.add(project)
             db.commit()
             db.refresh(project)
-            # Access attributes to load them before session closes
-            _ = project.id, project.name, project.description, project.created_at, project.updated_at
-            # Expunge to detach from session
+            # Eagerly load tasks relationship
+            db.refresh(project, attribute_names=['tasks'])
+            # Set task_count explicitly 
+            project.task_count = len(project.tasks) if project.tasks else 0
+            # Expunge to detach but preserve loaded data
             db.expunge(project)
             return project
-        except Exception as e:
-            db.rollback()
-            raise
-        finally:
-            db.close()
     
     def edit_project(self, project_id: int, name: Optional[str] = None, 
                     description: Optional[str] = None) -> Project:
         """Edit an existing project"""
-        db = self._get_db()
-        
-        try:
+        with self._session() as db:
             project = db.get(Project, project_id)
             if not project:
                 raise ValidationError(f"Project with ID {project_id} not found")
@@ -92,22 +97,17 @@ class ProjectManager:
             
             db.commit()
             db.refresh(project)
-            # Access attributes to load them before session closes
-            _ = project.id, project.name, project.description, project.created_at, project.updated_at
-            # Expunge to detach from session
+            # Eagerly load tasks relationship
+            db.refresh(project, attribute_names=['tasks'])
+            # Set task_count explicitly 
+            project.task_count = len(project.tasks) if project.tasks else 0
+            # Expunge to detach but preserve loaded data
             db.expunge(project)
             return project
-        except Exception as e:
-            db.rollback()
-            raise
-        finally:
-            db.close()
     
     def delete_project(self, project_id: int) -> bool:
         """Delete a project (cascade delete tasks)"""
-        db = self._get_db()
-        
-        try:
+        with self._session() as db:
             project = db.get(Project, project_id)
             if not project:
                 raise ValidationError(f"Project with ID {project_id} not found")
@@ -115,32 +115,40 @@ class ProjectManager:
             db.delete(project)
             db.commit()
             return True
-        except Exception as e:
-            db.rollback()
-            raise
-        finally:
-            db.close()
     
     def list_projects(self) -> List[Project]:
         """List all projects sorted by creation date"""
-        db = self._get_db()
-        
-        try:
+        with self._session() as db:
             # Eagerly load tasks relationship
             stmt = select(Project).options(joinedload(Project.tasks)).order_by(Project.created_at)
             projects = db.scalars(stmt).unique().all()
             projects_list = list(projects)
-            # Access attributes and expunge to detach from session
+            # Set task_count for each project
             for p in projects_list:
+                p.task_count = len(p.tasks) if p.tasks else 0
+                # Access attributes to ensure they're loaded while in session
                 _ = p.id, p.name, p.description, p.created_at, len(p.tasks)
+                # Expunge to detach but preserve loaded data
                 db.expunge(p)
             return projects_list
-        finally:
-            db.close()
     
     def _get_project_by_id(self, db: Session, project_id: int) -> Optional[Project]:
         """Get project by ID"""
         return db.get(Project, project_id)
+
+    def get_project(self, project_id: int) -> Optional[Project]:
+        """Public method to return a project by id."""
+        with self._session() as db:
+            project = db.get(Project, project_id)
+            if project:
+                # Eagerly load tasks relationship
+                db.refresh(project, attribute_names=['tasks'])
+                # Set task_count explicitly 
+                project.task_count = len(project.tasks) if project.tasks else 0
+                # Expunge to detach but preserve loaded data
+                db.expunge(project)
+                return project
+            return None
     
     def _is_name_exists(self, db: Session, name: str, exclude_id: Optional[int] = None) -> bool:
         """Check if project name already exists"""
